@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Minimum Spanning Tree - Kruskal</title>
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+      background-color: #f4f4f4;
+    }
+
+    input, button {
+      margin: 5px;
+      padding: 6px;
+    }
+
+    .section {
+      margin-bottom: 20px;
+      padding: 10px;
+      background: white;
+      border-radius: 8px;
+    }
+
+    #result {
+      margin-top: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Network Cable Optimization (MST - Kruskal)</h2>
+
+  <div class="section">
+    <h3>Add Computer</h3>
+    <input type="text" id="vertexInput" placeholder="Computer name">
+    <button onclick="addVertex()">Add</button>
+    <p id="vertexList"></p>
+  </div>
+
+  <div class="section">
+    <h3>Add Connection</h3>
+    <input type="text" id="uInput" placeholder="Computer 1">
+    <input type="text" id="vInput" placeholder="Computer 2">
+    <input type="number" id="weightInput" placeholder="Cost">
+    <button onclick="addEdge()">Add</button>
+    <p id="edgeList"></p>
+  </div>
+
+  <button onclick="calculateMST()">Calculate MST</button>
+
+  <div id="result"></div>
+
+  <script>
+    let vertices = [];
+    let edges = [];
+
+    function addVertex() {
+      const vertex = document.getElementById("vertexInput").value.trim();
+      if (vertex && !vertices.includes(vertex)) {
+        vertices.push(vertex);
+        document.getElementById("vertexInput").value = "";
+        displayVertices();
+      }
+    }
+
+    function addEdge() {
+      const u = document.getElementById("uInput").value.trim();
+      const v = document.getElementById("vInput").value.trim();
+      const weight = parseInt(document.getElementById("weightInput").value);
+
+      if (u && v && !isNaN(weight)) {
+        edges.push({ u, v, weight });
+        document.getElementById("uInput").value = "";
+        document.getElementById("vInput").value = "";
+        document.getElementById("weightInput").value = "";
+        displayEdges();
+      }
+    }
+
+    function displayVertices() {
+      document.getElementById("vertexList").innerText =
+        "Computers: " + vertices.join(", ");
+    }
+
+    function displayEdges() {
+      document.getElementById("edgeList").innerText =
+        "Connections:\n" +
+        edges.map(e => `${e.u} - ${e.v} (${e.weight})`).join("\n");
+    }
+
+    //union find
+    class DisjointSet {
+      constructor(vertices) {
+        this.parent = {};
+        this.rank = {};
+
+        vertices.forEach(v => {
+          this.parent[v] = v;
+          this.rank[v] = 0;
+        });
+      }
+
+      find(node) {
+        if (this.parent[node] !== node) {
+          this.parent[node] = this.find(this.parent[node]);
+        }
+        return this.parent[node];
+      }
+
+      union(u, v) {
+        const rootU = this.find(u);
+        const rootV = this.find(v);
+
+        if (rootU !== rootV) {
+          if (this.rank[rootU] > this.rank[rootV]) {
+            this.parent[rootV] = rootU;
+          } else if (this.rank[rootU] < this.rank[rootV]) {
+            this.parent[rootU] = rootV;
+          } else {
+            this.parent[rootV] = rootU;
+            this.rank[rootU]++;
+          }
+          return true;
+        }
+        return false;
+      }
+    }
+
+    //Kruskal algorithm 
+    function kruskalMST(vertices, edges) {
+      edges.sort((a, b) => a.weight - b.weight);
+
+      const ds = new DisjointSet(vertices);
+      const mst = [];
+      let totalCost = 0;
+
+      for (let edge of edges) {
+        if (ds.union(edge.u, edge.v)) {
+          mst.push(edge);
+          totalCost += edge.weight;
+        }
+
+        if (mst.length === vertices.length - 1) break;
+      }
+
+      return { mst, totalCost };
+    }
+
+    function calculateMST() {
+      if (vertices.length === 0) {
+        alert("Add computers first!");
+        return;
+      }
+
+      const result = kruskalMST(vertices, edges);
+
+      let output = "<h3>Minimum Spanning Tree</h3>";
+      result.mst.forEach(edge => {
+        output += `${edge.u} -- ${edge.v} == ${edge.weight}<br>`;
+      });
+
+      output += `<br>Total Cost: ${result.totalCost}`;
+
+      document.getElementById("result").innerHTML = output;
+    }
+  </script>
+
+</body>
+</html>
